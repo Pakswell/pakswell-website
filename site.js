@@ -39,6 +39,10 @@ document.addEventListener('click',async event=>{
      !event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&
      (!link.target||link.target==='_self')){
    event.preventDefault();
+   link.classList.add('quote-pending');
+   const clearPress=()=>link.classList.remove('quote-pending');
+   window.addEventListener('pagehide',clearPress,{once:true});
+   setTimeout(clearPress,450);
    let followed=false;
    const follow=()=>{if(!followed){followed=true;location.assign(link.href);}};
    setTimeout(follow,300);

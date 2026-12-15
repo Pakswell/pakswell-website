@@ -262,12 +262,15 @@ export function createStrap(axis,offset,index){
  if(axis==='z')weld.rotation.y=Math.PI/2;mesh.add(weld);
  // Tiny transparent bands do not cast a fully opaque shadow before appearing.
  mesh.castShadow=false;mesh.receiveShadow=true;mesh.name='packing-strap-'+index;
- let positions,uvs;
+ let positions,uvs,previousTight;
  function update(progress,tight){
   mesh.visible=progress>.0001;if(!mesh.visible)return;material.opacity=progress;
-  const slack=1-tight,gap=18*slack,half=(axis==='x'?600:400)+1.4+gap;
+  weld.material.opacity=progress;
+  if(previousTight===tight)return;
+  previousTight=tight;
+  const slack=1-tight,gap=20*slack,half=(axis==='x'?600:400)+1.4+gap;
   const bottom=(axis==='x'?99:121)-8*slack,top=738+1.4+(index>1?1:0)+10*slack,r=2.8;
-  weld.material.opacity=progress;weld.position.set(axis==='x'?130:offset,top+.58,axis==='x'?offset:130);
+  weld.position.set(axis==='x'?130:offset,top+.58,axis==='x'?offset:130);
   const path=new T.Shape();path.moveTo(0,top);path.lineTo(half-r,top);path.quadraticCurveTo(half,top,half,top-r);path.lineTo(half,bottom+r);path.quadraticCurveTo(half,bottom,half-r,bottom);path.lineTo(-half+r,bottom);path.quadraticCurveTo(-half,bottom,-half,bottom+r);path.lineTo(-half,top-r);path.quadraticCurveTo(-half,top,-half+r,top);path.lineTo(0,top);
   const points=path.getPoints(16),N=points.length-1;
   // Each section has four hard-edged faces, with curved longitudinal normals.

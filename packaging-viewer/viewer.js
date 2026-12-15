@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoomEnvironment} from '../hinge-viewer/vendor/RoomEnvironment.js';
-import {makeMaterials,createPallet,createCollar,createLid,createStrap,SPEC} from './model.js?revision=tongue-clearance-v11';
+import {makeMaterials,createPallet,createCollar,createLid,createStrap,SPEC} from './model.js?revision=motion-e7c1';
 
 const $=s=>document.querySelector(s),stage=$('#stage'),canvas=$('#packaging-canvas');
 const query=new URLSearchParams(location.search),hero=query.has('hero');
@@ -32,32 +32,39 @@ const phases=[
  [30.8,'11 / REOPEN','Open for the next order.','Unfold the collar, square the corners and place it back on the stack.','Unfold and replace'],
  [34.4,'12 / REUSE','Stack. Fold. Repeat.','The same collar is ready to be used again.','Ready to reuse']
 ];
+// Hermite join above the camera. Once visible, the load slows to contact
+// without hovering for the last few millimetres or passing below the seat.
+const unit=u=>T.MathUtils.clamp(u,0,1);
+function approach(u){
+ const join=.36, edge=1200, slope=-edge*1.65/(1-join);
+ if(u<join){
+  const t=unit(u/join);
+  return 6000+(edge-6000)*t*t*(3-2*t)+slope*join*t*t*(t-1);
+ }
+ const t=unit((u-join)/(1-join));
+ return edge*(1-t)**2*(1+.35*t);
+}
+function settle(u){const t=unit(u);return t*t*(3-2*t);}
+function swing(u){const t=unit(u);return 1-(1-t)**3*(1+3*t);}
 function poseAt(t){
  const assemblyTime=t*assemblySpeed;
- // Keep waiting components above both the viewport and the key light.
- // Their visibility/shadow flags never toggle when a new step starts.
- const lift=u=>{u=T.MathUtils.clamp(u,0,1);return 6000*(1-u)**5*(1+5*u);};
- collars.forEach((c,i)=>{
-  const start=.8+i*5.4,u=(assemblyTime-start)/5;
-  c.fold(0);c.body.rotation.set(0,0,0);c.body.position.set(0,0,0);
-  // Opaque parts arrive from above the frame. No opacity/shader/shadow switch.
-  c.group.position.set(0,144+i*195+lift(u),0);c.group.visible=true;
- });
- // First collar only: arrive folded, pause fully in frame, open at a fixed
- // height, then lower. The other layers retain their existing fast sequence.
  const first=collars[0];
- first.fold(1-ease((t-2.45)/1.7));
- first.group.position.y=464+lift((t-.35)/1.7)-320*ease((t-4.3)/1.25);
- const u=(assemblyTime-17.2)/4.8;lid.position.set(0,729+lift(u),0);lid.rotation.set(0,0,0);lid.visible=true;
- straps.forEach((s,i)=>{const start=22.5+i*.8;s.update(ease((assemblyTime-start)/1.1)*(1-ease((t-23.4)/1.1)),ease((assemblyTime-start-.65)/2.35));});
- // The lid leaves the same fixed frame; opaque wood and lighting stay stable.
- if(t>=24.6)lid.position.y=729+6000*ease((t-24.6)/2.4);
- if(t>=26.0){
-  const upper=collars[2],up=ease((t-26.0)/1.2),down=ease((t-33.2)/1.2);
-  upper.group.position.y=534+200*up*(1-down);
-  // Four-bar hinge motion: no scaling, detached boards or geometry morphing.
-  upper.fold(ease((t-27.4)/2.4)*(1-ease((t-30.8)/2.2)));
- }
+ first.fold(1-swing((t-2.45)/1.7));
+ first.group.position.y=464+approach((t-.35)/1.7)-320*settle((t-4.3)/1.25);
+ collars[1].group.position.y=339+approach((assemblyTime-6.2)/4.85);
+ const upper=collars[2];
+ const up=settle((t-26)/1.2),down=settle((t-33.2)/1.2);
+ upper.group.position.y=534+approach((assemblyTime-11.6)/5)+200*up*(1-down);
+ upper.fold(swing((t-27.4)/2.4)*(1-swing((t-30.8)/2.2)));
+ lid.position.y=729+approach((assemblyTime-17.2)/4.8);
+ if(t>=24.6)lid.position.y=729+approach(1-(t-24.6)/2.4);
+ straps.forEach((strap,i)=>{
+  const elapsed=assemblyTime-22.5-i*.8;
+  // Seat the webbing first, then take up slack. Relax it before removal.
+  const visible=ease(elapsed/1.1)*(1-ease((t-23.4)/1.1));
+  const tension=swing((elapsed-.59)/2.35)*(1-.62*settle((t-23.4)/.94));
+  strap.update(visible,tension);
+ });
 }
 function setTime(t){
  time=((t%duration)+duration)%duration;
@@ -110,10 +117,13 @@ try{
  await renderer.compileAsync(scene,camera);
  $('#load-state').hidden=true;$('#pause').disabled=false;$('#replay').disabled=false;
  function buttons(){$('#pause').textContent=playing?'Pause':'Play';$('#pause').setAttribute('aria-pressed',String(!playing));}
+ reduced.addEventListener?.('change',e=>{
+  if(e.matches){playing=false;setTime(23);buttons();}
+ });
  buttons();$('#pause').onclick=()=>{playing=!playing;last=performance.now();buttons();};$('#replay').onclick=()=>{setTime(0);playing=true;last=performance.now();buttons();};
  new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;last=performance.now();},{threshold:.1}).observe(stage);
  document.addEventListener('visibilitychange',()=>{last=performance.now();});
- let rendered=0,pending=0;renderer.setAnimationLoop(now=>{const dt=Math.min((now-last)/1000,.1);last=now;if(!playing||!inView||document.hidden){pending=0;return;}pending+=dt*playbackRate;if(now-rendered<32)return;rendered=now;setTime(time+pending);pending=0;});
+ let rendered=0,pending=0;renderer.setAnimationLoop(now=>{const dt=Math.min((now-last)/1000,.1);last=now;if(!playing||!inView||document.hidden){pending=0;return;}pending+=dt*playbackRate;if(now-rendered<15)return;rendered=now;setTime(time+pending);pending=0;});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false;failure(new Error('WebGL context lost'));});
  // Read-only diagnostics + a deterministic time setter for visual/geometry QA.
  window.packagingDemo={seek(t){playing=false;buttons();setTime(t);},get time(){return time;},get playing(){return playing;},spec:SPEC,scene,collars,pallet,lid,straps,duration,playbackRate,cycleSeconds:duration/playbackRate,camera,renderer,resize};

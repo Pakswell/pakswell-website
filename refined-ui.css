@@ -1,3 +1,27 @@
+/* PAKSWELL · natural timber. Keep matching responsive sources linked by asset family.
+   Deliberately leave the production line reference, white-background product, diagrams,
+   certificates, logos, and interactive colour samples untouched. */
+@media screen {
+  /* Keep the dark straps distinct against the pale wood; the metal frame stays neutral. */
+  img[src*="images/container-loading-clean-warm-v5-"] { filter: saturate(.735) hue-rotate(2deg) brightness(1.065) contrast(1.012); }
+  img[src*="images/pallet-collars-stock-"] { filter: brightness(1.055) saturate(.98); }
+  img[src*="images/epal-pallet-stack-"] { filter: contrast(.935) brightness(1.035) saturate(1.07); }
+  img[src*="images/hinges-stack-factory-"] { filter: contrast(.93) brightness(1.035) saturate(.90); }
+  img[src*="images/collar-3tier-warehouse-"] { filter: contrast(1.12) brightness(1.075) saturate(1.2); }
+  img[src*="images/collar-application-"] { filter: contrast(1.15) brightness(1.065) saturate(1.15); }
+  img[src*="images/epal-pallet-detail-"] { filter: contrast(1.13) brightness(1.08) saturate(1.15); }
+  img[src*="images/pallet-loading-"] { filter: saturate(.83) brightness(1.065) contrast(.97); }
+  img[src*="images/collars-ningbo-"] { filter: contrast(.985) brightness(1.035); }
+  img[src*="images/about-suzhou-clean-"] { filter: saturate(.94) contrast(.98); }
+  img[src*="images/operations-hero-production-"] { filter: saturate(.86) contrast(.96) brightness(1.02); }
+  img[src*="images/operations-suzhou-modern-"] { filter: saturate(1.03) contrast(.975); }
+  img[src*="images/operations-cangzhou-modern-"] { filter: saturate(.78) contrast(.965); }
+  img[src*="images/operations-ningbo-modern-"] { filter: saturate(.84) contrast(.97); }
+  img[src*="images/factory-suzhou-"] { filter: brightness(1.21) contrast(.895) saturate(.89); }
+  img[src*="images/factory-cangzhou-"] { filter: saturate(.75) contrast(.94) brightness(1.09); }
+  img[src*="images/loading-01-"] { filter: contrast(.945) brightness(1.07) saturate(1.05); }
+}
+
 /* Shared, restrained action styling. Keep page content and destinations intact. */
 .footer .footer-grid {
   grid-template-columns: 1.35fr .9fr 1fr 1.15fr 1.2fr;

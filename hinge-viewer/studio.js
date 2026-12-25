@@ -7,9 +7,23 @@ let finish='zinc',thickness=1.2,model,renderer,controls,scene,camera,material,in
 const $=s=>document.querySelector(s),canvas=$('#canvas'),stage=$('#stage'),state=$('#load-state');
 const productPage=!!document.querySelector('[data-product-page]');
 if(document.querySelector('.preview'))document.querySelector('.preview').textContent='LOCAL MATERIAL STUDY · SHAPE REVISION 0911-F · NOT PUBLISHED';
-function selection(){const f=finishes.find(f=>f[0]===finish);$('#finish-name').textContent=f[1];$('#finish-description').textContent=f[3];$('#summary').textContent=`${f[1]} / ${thickness.toFixed(1)} mm`;$('#quote').href='mailto:mark.lee@pakswell.com?subject='+encodeURIComponent('Pallet collar hinge enquiry - '+f[1]+' / '+thickness.toFixed(1)+' mm')+'&body='+encodeURIComponent(`Please quote pallet collar hinges.\n\nFinish: ${f[1]}\nNominal steel thickness: ${thickness.toFixed(1)} mm\nQuantity: \nDestination: \n\nPlease confirm final dimensions, finish and availability.\n`);document.querySelectorAll('[data-finish]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.finish===finish)));document.querySelectorAll('[data-thickness]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.thickness===thickness)));}
-const studioSelection=selection;
-selection=function(){studioSelection();if(productPage){const params=new URLSearchParams({product:'Hinges & accessories',finish,thickness:thickness.toFixed(1)});$('#quote').href='/contact?'+params;document.querySelectorAll('.mobile-cta a[href^="/contact"],.header a.button[href^="/contact"]').forEach(a=>a.href=$('#quote').href);}};
+function selection(){
+ const f=finishes.find(f=>f[0]===finish);
+ const mm=thickness.toFixed(1);
+ $('#finish-name').textContent=f[1];
+ $('#finish-description').textContent=f[3];
+ $('#summary').textContent=`${f[1]} / ${mm} mm`;
+ if(productPage){
+  const params=new URLSearchParams({product:'Hinges & accessories',finish,thickness:mm});
+  // Match the controls, not their mutable href, on every change of finish or thickness.
+  const href='/contact?'+params;
+  document.querySelectorAll('a#quote, a[data-quote-cta]').forEach(link=>{link.href=href;});
+ }else{
+  $('#quote').href='mailto:mark.lee@pakswell.com?subject='+encodeURIComponent('Pallet collar hinge enquiry - '+f[1]+' / '+mm+' mm')+'&body='+encodeURIComponent(`Please quote pallet collar hinges.\n\nFinish: ${f[1]}\nNominal steel thickness: ${mm} mm\nQuantity: \nDestination: \n\nPlease confirm final dimensions, finish and availability.\n`);
+ }
+ document.querySelectorAll('[data-finish]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.finish===finish)));
+ document.querySelectorAll('[data-thickness]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.thickness===thickness)));
+}
 for(const [key,name,colour]of finishes){const b=document.createElement('button');b.className='swatch';b.dataset.finish=key;b.setAttribute('aria-label',name);b.title=name;b.style.setProperty('--colour',colour);b.innerHTML='<i aria-hidden="true"></i><span class="finish-ring" aria-hidden="true"></span>';b.onclick=()=>selectFinish(key,b);$('#finishes').append(b);}for(const t of [1,1.2,1.5,2]){const b=document.createElement('button');b.dataset.thickness=t;b.textContent=t.toFixed(1)+' mm';b.onclick=()=>{thickness=t;selection();if(scene)rebuild();};$('#thicknesses').append(b);}selection();
 // Deterministic multiscale zinc mottling. Subtle enough to read as surface finish,
 // not a printed pattern; powder coating receives a different fine microtexture.
